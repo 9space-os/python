@@ -1,0 +1,2 @@
+56662f9aa410e0477977b21dcda5f81884e5e0083c915e7259d2f4ccde4fb1a8  dl/Python-3.15.3.tar.xz
+809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03  dl/openssl-3.5.10.tar.gz

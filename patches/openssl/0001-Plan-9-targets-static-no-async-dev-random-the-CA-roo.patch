@@ -1,0 +1,79 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Stefan Hertenberger <erde74@gmail.com>
+Date: Fri, 25 Dec 2026 10:08:36 +0100
+Subject: [PATCH] Plan 9 targets (static, no async, /dev/random), the CA roots
+ of /sys/lib/tls
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ Configurations/50-plan9.conf | 43 ++++++++++++++++++++++++++++++++++++
+ include/internal/common.h    |  5 +++++
+ 2 files changed, 48 insertions(+)
+ create mode 100644 Configurations/50-plan9.conf
+
+diff --git a/Configurations/50-plan9.conf b/Configurations/50-plan9.conf
+new file mode 100644
+index 0000000..cc0ef6a
+--- /dev/null
++++ b/Configurations/50-plan9.conf
+@@ -0,0 +1,43 @@
++## Plan 9 (9space's gcc over APE): static archives, POSIX threads, no
++## ucontext (no async), no dlopen (no shared, no dso, no module).
++## The entropy is /dev/random (cons(3)).
++
++my %targets = (
++    "plan9-common" => {
++        inherit_from     => [ "BASE_unix" ],
++        template         => 1,
++        CC               => "gcc",
++        CFLAGS           => picker(default => "-Wall",
++                                   debug   => "-O0 -g",
++                                   release => "-O2"),
++        cppflags         => threads("-D_REENTRANT"),
++        thread_scheme    => "pthreads",
++        disable          => [ "shared", "dso", "module", "async", "pic", "pie",
++                              "afalgeng", "devcryptoeng", "ktls", "sctp" ],
++    },
++    "plan9-x86_64" => {
++        inherit_from     => [ "plan9-common" ],
++        cflags           => add("-m64"),
++        bn_ops           => "SIXTY_FOUR_BIT_LONG",
++        asm_arch         => "x86_64",
++        perlasm_scheme   => "elf",
++    },
++    "plan9-aarch64" => {
++        inherit_from     => [ "plan9-common" ],
++        bn_ops           => "SIXTY_FOUR_BIT_LONG RC4_CHAR",
++        asm_arch         => "aarch64",
++        perlasm_scheme   => "linux64",
++    },
++    "plan9-riscv64" => {
++        inherit_from     => [ "plan9-common" ],
++        bn_ops           => "SIXTY_FOUR_BIT_LONG RC4_CHAR",
++        asm_arch         => "riscv64",
++        perlasm_scheme   => "linux64",
++    },
++    "plan9-x86" => {
++        inherit_from     => [ "plan9-common" ],
++        bn_ops           => "BN_LLONG",
++        asm_arch         => "x86",
++        perlasm_scheme   => "elf",
++    },
++);
+diff --git a/include/internal/common.h b/include/internal/common.h
+index 5de7279..e4ae909 100644
+--- a/include/internal/common.h
++++ b/include/internal/common.h
+@@ -82,7 +82,12 @@ __owur static ossl_inline int ossl_assert_int(int expr, const char *exprstr,
+ #ifndef OPENSSL_SYS_VMS
+ #define X509_CERT_AREA OPENSSLDIR
+ #define X509_CERT_DIR OPENSSLDIR "/certs"
++#ifdef __plan9__
++/* the system's CA roots, in /sys/lib/tls */
++#define X509_CERT_FILE OPENSSLDIR "/ca.pem"
++#else
+ #define X509_CERT_FILE OPENSSLDIR "/cert.pem"
++#endif
+ #define X509_PRIVATE_DIR OPENSSLDIR "/private"
+ #define CTLOG_FILE OPENSSLDIR "/ct_log_list.cnf"
+ #else
