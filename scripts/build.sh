@@ -59,11 +59,12 @@ cross() {
 	[ -f "$b/ssl/lib/libssl.a" ] || { echo "build.sh cross: no OpenSSL, run build.sh openssl" >&2; exit 1; }
 	rm -rf "$b/obj" "$b/python"
 	mkdir -p "$b/obj"
-	# /dev/ptmx, /dev/ptc: configure cannot look on the target; 9space has neither
-	(cd "$b/obj" && PATH=$CROSS:$PATH "$TOP/python/configure" --host=$T --build="$(cc -dumpmachine)" \
+	# /dev/ptmx, /dev/ptc: configure cannot look on the target; 9space has neither.
+	# PKG_CONFIG=false: else it takes the build machine's libraries (readline, zstd)
+	(cd "$b/obj" && export PKG_CONFIG=false && PATH=$CROSS:$PATH "$TOP/python/configure" --host=$T --build="$(cc -dumpmachine)" \
 		--with-build-python="$HOSTINST/bin/python3" --prefix=/$A/python --disable-shared \
 		--with-openssl="$b/ssl" --with-ensurepip=no --disable-test-modules \
-		ac_cv_file__dev_ptmx=no ac_cv_file__dev_ptc=no &&
+		ac_cv_file__dev_ptmx=no ac_cv_file__dev_ptc=no ac_cv_buggy_getaddrinfo=no &&
 	 PATH=$CROSS:$PATH make -j"$J" && PATH=$CROSS:$PATH make DESTDIR="$b/python" install) \
 		> "$log" 2>&1 || fail cross "$log"
 	echo "build.sh cross: $b/python/$A/python"
