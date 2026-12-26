@@ -64,7 +64,8 @@ cross() {
 	(cd "$b/obj" && export PKG_CONFIG=false && PATH=$CROSS:$PATH "$TOP/python/configure" --host=$T --build="$(cc -dumpmachine)" \
 		--with-build-python="$HOSTINST/bin/python3" --prefix=/$A/python --disable-shared \
 		--with-openssl="$b/ssl" --with-ensurepip=no --disable-test-modules \
-		ac_cv_file__dev_ptmx=no ac_cv_file__dev_ptc=no ac_cv_buggy_getaddrinfo=no &&
+		ac_cv_file__dev_ptmx=no ac_cv_file__dev_ptc=no ac_cv_buggy_getaddrinfo=no ac_cv_func_mkfifo=no ac_cv_func_mkfifoat=no \
+		ac_cv_broken_sem_getvalue=no ac_cv_func_link=no ac_cv_func_linkat=no ac_cv_func__getpty=no &&
 	 PATH=$CROSS:$PATH make -j"$J" && PATH=$CROSS:$PATH make DESTDIR="$b/python" install) \
 		> "$log" 2>&1 || fail cross "$log"
 	echo "build.sh cross: $b/python/$A/python"

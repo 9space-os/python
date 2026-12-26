@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Stefan Hertenberger <erde74@gmail.com>
+Date: Fri, 25 Dec 2026 16:48:15 +0100
+Subject: [PATCH] setipaddr clears the caller's address, not a struct sockaddr
+ (larger than sockaddr_in on Plan 9)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ Modules/socketmodule.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/Modules/socketmodule.c b/Modules/socketmodule.c
+index adada32..c5131c9 100644
+--- a/Modules/socketmodule.c
++++ b/Modules/socketmodule.c
+@@ -1194,7 +1194,7 @@ setipaddr(socket_state *state, const char *name, struct sockaddr *addr_ret,
+     struct addrinfo hints, *res;
+     int error;
+ 
+-    memset((void *) addr_ret, '\0', sizeof(*addr_ret));
++    memset((void *) addr_ret, '\0', addr_ret_size);
+     if (name[0] == '\0') {
+         int siz;
+         memset(&hints, 0, sizeof(hints));

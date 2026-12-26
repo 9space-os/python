@@ -1,0 +1,118 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Stefan Hertenberger <erde74@gmail.com>
+Date: Sat, 26 Dec 2026 01:20:13 +0100
+Subject: [PATCH] Plan 9: /bin/ape/sh, shared arenas from memfd_create, no
+ siginterrupt; tests
+
+subprocess and the tests take APE's shell; multiprocessing's arenas are
+memory objects (a file's pages are not shared there); asyncio does without
+siginterrupt; test_tarfile without a user 0, test_bz2 without 9front's bunzip2.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ Lib/asyncio/unix_events.py   |  3 ++-
+ Lib/multiprocessing/heap.py  | 12 ++++++++----
+ Lib/subprocess.py            |  3 ++-
+ Lib/test/support/__init__.py |  3 ++-
+ Lib/test/test_bz2.py         |  3 ++-
+ Lib/test/test_tarfile.py     |  7 +++----
+ 6 files changed, 19 insertions(+), 12 deletions(-)
+
+diff --git a/Lib/asyncio/unix_events.py b/Lib/asyncio/unix_events.py
+index ca13a43..80aacc1 100644
+--- a/Lib/asyncio/unix_events.py
++++ b/Lib/asyncio/unix_events.py
+@@ -119,7 +119,8 @@ class _UnixSelectorEventLoop(selector_events.BaseSelectorEventLoop):
+             signal.signal(sig, _sighandler_noop)
+ 
+             # Set SA_RESTART to limit EINTR occurrences.
+-            signal.siginterrupt(sig, False)
++            if hasattr(signal, 'siginterrupt'):  # Plan 9: calls are not restarted
++                signal.siginterrupt(sig, False)
+         except OSError as exc:
+             del self._signal_handlers[sig]
+             if not self._signal_handlers:
+diff --git a/Lib/multiprocessing/heap.py b/Lib/multiprocessing/heap.py
+index 5c83564..d2ea34b 100644
+--- a/Lib/multiprocessing/heap.py
++++ b/Lib/multiprocessing/heap.py
+@@ -80,10 +80,14 @@ else:
+             if fd == -1:
+                 # Arena is created anew (if fd != -1, it means we're coming
+                 # from rebuild_arena() below)
+-                self.fd, name = tempfile.mkstemp(
+-                     prefix='pym-%d-'%os.getpid(),
+-                     dir=self._choose_dir(size))
+-                os.unlink(name)
++                if sys.platform == 'plan9':
++                    # a file's pages are not shared; a memory object's are
++                    self.fd = os.memfd_create('pym')
++                else:
++                    self.fd, name = tempfile.mkstemp(
++                         prefix='pym-%d-'%os.getpid(),
++                         dir=self._choose_dir(size))
++                    os.unlink(name)
+                 util.Finalize(self, os.close, (self.fd,))
+                 os.ftruncate(self.fd, size)
+             self.buffer = mmap.mmap(self.fd, self.size)
+diff --git a/Lib/subprocess.py b/Lib/subprocess.py
+index 57dc3ff..630d805 100644
+--- a/Lib/subprocess.py
++++ b/Lib/subprocess.py
+@@ -2043,7 +2043,8 @@ class Popen:
+             if shell:
+                 # On Android the default shell is at '/system/bin/sh'.
+                 unix_shell = ('/system/bin/sh' if
+-                          hasattr(sys, 'getandroidapilevel') else '/bin/sh')
++                          hasattr(sys, 'getandroidapilevel') else
++                          '/bin/ape/sh' if sys.platform == 'plan9' else '/bin/sh')
+                 args = [unix_shell, "-c"] + args
+                 if executable:
+                     args[0] = executable
+diff --git a/Lib/test/support/__init__.py b/Lib/test/support/__init__.py
+index 125bf58..892d394 100644
+--- a/Lib/test/support/__init__.py
++++ b/Lib/test/support/__init__.py
+@@ -608,7 +608,8 @@ def skip_android_selinux(name):
+     )
+ 
+ if sys.platform not in {"win32", "vxworks", "ios", "tvos", "watchos"}:
+-    unix_shell = '/system/bin/sh' if is_android else '/bin/sh'
++    unix_shell = ('/system/bin/sh' if is_android else
++                  '/bin/ape/sh' if sys.platform == 'plan9' else '/bin/sh')
+ else:
+     unix_shell = None
+ 
+diff --git a/Lib/test/test_bz2.py b/Lib/test/test_bz2.py
+index abc06c1..25750ff 100644
+--- a/Lib/test/test_bz2.py
++++ b/Lib/test/test_bz2.py
+@@ -29,7 +29,8 @@ has_cmdline_bunzip2 = None
+ def ext_decompress(data):
+     global has_cmdline_bunzip2
+     if has_cmdline_bunzip2 is None:
+-        has_cmdline_bunzip2 = bool(shutil.which('bunzip2'))
++        # Plan 9's stops after the first stream
++        has_cmdline_bunzip2 = sys.platform != 'plan9' and bool(shutil.which('bunzip2'))
+     if has_cmdline_bunzip2:
+         return subprocess.check_output(['bunzip2'], input=data)
+     else:
+diff --git a/Lib/test/test_tarfile.py b/Lib/test/test_tarfile.py
+index d892a42..4932728 100644
+--- a/Lib/test/test_tarfile.py
++++ b/Lib/test/test_tarfile.py
+@@ -3443,11 +3443,10 @@ def root_is_uid_gid_0():
+         import pwd, grp
+     except ImportError:
+         return False
+-    if pwd.getpwuid(0)[0] != 'root':
+-        return False
+-    if grp.getgrgid(0)[0] != 'root':
++    try:
++        return pwd.getpwuid(0)[0] == 'root' and grp.getgrgid(0)[0] == 'root'
++    except KeyError:    # Plan 9 has no user 0
+         return False
+-    return True
+ 
+ 
+ @unittest.skipUnless(hasattr(os, 'chown'), "missing os.chown")

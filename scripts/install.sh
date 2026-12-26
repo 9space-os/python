@@ -34,8 +34,9 @@ for n in python3 python; do
 	chmod 755 "$D/bin/$n"
 done
 x=(--exclude=idlelib --exclude=tkinter --exclude=turtledemo --exclude='config-3.15*' --exclude='*.opt-[12].pyc')
-[ -n "$tests" ] || x+=(--exclude=/python3.15/test)
 rsync -a "${x[@]}" "$S/lib/python3.15" "$D/lib/"
+# from the sources: the build is configured without its test modules
+[ -z "$tests" ] || rsync -a --exclude=__pycache__ "$TOP/python/Lib/test" "$D/lib/python3.15/"
 cp "$TOP/python/LICENSE" "$D/LICENSE"
 cp "$TOP/openssl/LICENSE.txt" "$D/LICENSE.openssl"
 if [ -z "$tests" ]; then

@@ -1,0 +1,82 @@
+# Tests of Python's suite that ask for what Plan 9, APE or the test guest does not have:
+# tests/run.sh leaves them out (regrtest's --ignorefile). A line: the test, then why.
+
+# Plan 9's file system: the owner alone and the parent's mode decide on a new file's mode
+*test_os.test_os.*.test_mode	# os.makedirs
+test_parent_mode_same_as_mode
+test_mode_with_parent_mode
+test_parent_mode_combined_with_umask
+test_parent_mode_deep_hierarchy
+test_mkdir_parent_mode_same_as_mode
+test_mkdir_parent_mode_combined_with_umask
+test_mkdir_parent_mode_deep_hierarchy
+test_mkdir_parents_umask
+test_mkdir_with_parent_mode
+test_open_mode
+test_touch_mode
+*test_subprocess.*.test_umask	# subprocess
+# no symbolic links
+test_chmod_follow_symlinks_true
+# an open file that is removed stays in its directory under another name until it is closed (APE's unlink)
+test_del_on_shutdown_ignore_errors
+test_explicit_cleanup_ignore_errors
+test_del_on_collection_ignore_errors
+test_has_no_name
+# a unix socket's name is a file like others; bind takes an empty one
+test_is_socket_true
+test_unix_server_cleanup_replaced
+test_create_unix_server_existing_path_nonsock
+# no fifos in the file system
+test_read_fifo
+test_write_fifo
+# no limits of processes
+test_fsize_enforced
+test_fsize_not_too_big
+# epoll takes regular files, eventfd is always writable, no write(2) to memfd_create's objects
+*EpollSelectorTestCase.test_register_file
+test_eventfd_select
+test_memfd_create
+test_around_4GB	# the guest's memory
+# a pipe's read(2) gives one write(2)'s data: the test counts on more, and its pipe fills
+test_reentrant_write_buffered
+test_reentrant_write_text
+# SIGKILL is 7
+test_threadsafe_wait
+# descriptor 3 is /dev/bintime
+test_pass_fds_redirected
+# names of shared memory with a newline
+test_that_shared_memory_name_with_colons_has_no_resource_tracker_errors
+# 9front's unzip reads the archive from its standard input without -f
+test_unzip_zipfile
+# a static python3: no ctypes.pythonapi
+test_PyString_FromString
+test_PyBytes_FromStringAndSize
+test_PyLong_Long
+test_PyOS_snprintf
+test_frozentable
+test_optimizeflag
+*test_ctypes.*.test_undefined
+test_PyThreadState_SetAsyncExc
+test_finalize_running_thread
+# not built: _testcapi, _testinternalcapi
+test_deopt_from_append_list
+test_pipe2_c_limits
+test_jit_is_active
+test_finalize_daemon_thread_hang
+# the guest has no network database: no services, no names, no IPv6 scopes
+testGetServBy
+test_host_resolution
+test_create_connection_ipv6_scope
+# no group 0; a file's owner cannot be changed
+test_make_archive_owner_group
+test_tarfile_root_owner
+*test_shutil.*.test_chown
+# 9front's zip and tar have other options
+test_zipfile_vs_zip
+test_tarfile_vs_tar
+test_disk_usage	# the file servers do not say how much is free
+*test_tarfile.*.test_file_mode	# the parent's mode limits a new file's
+test_sneaky_hardlink_fallback	# no hard links
+*test_httpservers.*.test_get	# ramfs walks through a directory of mode 0 (on the disk it passes)
+*test_gc.*.test_get_stats	# wants two collections of different length by the clock; now and then they are equal
+*test_streams.*.test_unhandled_exception	# a race: the client is done before the server has accepted
