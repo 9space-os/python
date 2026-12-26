@@ -22,7 +22,7 @@ SOFTWARE.
 
 ---
 
-The patches in patches/ change OCaml; they are under the licence of the
-project they change (LGPL-2.1 with OCaml's linking exception, python/LICENSE).
-The MIT licence above covers this repository's own files (scripts, tests,
-documentation).
+The patches in patches/ are under the licence of the project they change:
+patches/python under Python's (PSF-2.0, python/LICENSE), patches/openssl under
+OpenSSL's (Apache-2.0, openssl/LICENSE.txt). The MIT licence above covers this
+repository's own files (scripts, tests, documentation).
