@@ -17,8 +17,8 @@ P=/$A/python
 cmds=("ip/ipconfig loopback /dev/null 127.1; ip/ipconfig loopback /dev/null ::1 /128"
 	"$P/bin/python3 $P/basic.py $URL")
 [ $# = 0 ] || cmds+=("${DISKTMP:+#}ramfs -um /tmp" "mkdir -p /tmp/work; cd /tmp/work; $P/bin/python3 -m test -W -j${JOBS:-4} --timeout ${TIMEOUT:-120} --ignorefile $P/ignore.txt $*")
-# boot-cli.sh waits CMDWAIT for a line and ends the guest soon after it
-log=$(export CMDWAIT=${GUEST_TIMEOUT:-600}; objtype=$A SMP=${SMP:-4} MEM=${MEM:-2048} "$RUST_DIR/tests/guest.sh" -x /sys/lib/tls/ca.pem="$(ls "$DISTFILES"/cacert-*.pem | tail -1)" -D "$P=$O/$A/python" -- "${cmds[@]}" 2>&1 | tr -d '\r' | tee /dev/stderr)
+# boot-cli.sh waits CMDWAIT for a line and ends the guest soon after it; Python colours its result
+log=$(export CMDWAIT=${GUEST_TIMEOUT:-600}; objtype=$A SMP=${SMP:-4} MEM=${MEM:-2048} "$RUST_DIR/tests/guest.sh" -x /sys/lib/tls/ca.pem="$(ls "$DISTFILES"/cacert-*.pem | tail -1)" -D "$P=$O/$A/python" -- "${cmds[@]}" 2>&1 | tr -d '\r' | tee /dev/stderr | sed 's/\x1b\[[0-9;]*m//g')
 grep -q '^init: starting' <<<"$log" || { echo "run.sh: the guest did not boot" >&2; exit 1; }
 grep -q '^basic: [0-9]* ok, 0 failed$' <<<"$log" || { echo "run.sh: basic failed" >&2; exit 1; }
 [ $# = 0 ] || grep -q '^Result: SUCCESS$' <<<"$log" || { echo "run.sh: Python's tests failed" >&2; exit 1; }
